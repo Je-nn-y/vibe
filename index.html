@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#F9F9FA" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="icon" href="icon-512.png" type="image/png" />
+<link rel="apple-touch-icon" href="icon-512.png" />
+<title>兴趣日历 · My Vibe Tracker</title>
+<script>
+  (function(){
+    try{
+      var t = localStorage.getItem("vibe_theme");
+      if(t === "dark") document.documentElement.setAttribute("data-theme","dark");
+    }catch(e){}
+  })();
+</script>
+<style>
+  :root{
+    --bg:#F9F9FA;
+    --circle-bg:#EFEFEF;
+    --text:#3A3A3A;
+    --text-soft:#8A8A8A;
+    --bubble-bg:rgba(255,255,255,0.30);
+    --bubble-bg-strong:rgba(255,255,255,0.62);
+    --bubble-border:rgba(255,255,255,0.65);
+    --glass-bg:rgba(255,255,255,0.42);
+    --glass-border:rgba(255,255,255,0.7);
+    --shadow:0 12px 34px rgba(186,176,166,0.28);
+    --shadow-soft:0 6px 18px rgba(186,176,166,0.22);
+    /* 主题色：柔润珊瑚粉，统一全站视觉 */
+    --theme:#FF8E9E;
+    --theme-deep:#E86C84;
+    --theme-grad:linear-gradient(135deg,#FF9EAC,#EC647E);
+    --theme-soft:rgba(255,142,158,0.20);
+  }
+
+  /* ---------- 暗夜模式 ---------- */
+  [data-theme="dark"]{
+    --bg:#16151B;
+    --circle-bg:#24232C;
+    --text:#ECE7EA;
+    --text-soft:#9C94A0;
+    --bubble-bg:rgba(255,255,255,0.07);
+    --bubble-bg-strong:rgba(255,255,255,0.12);
+    --bubble-border:rgba(255,255,255,0.14);
+    --glass-bg:rgba(34,32,41,0.94);
+    --glass-border:rgba(255,255,255,0.12);
+    --shadow:0 12px 34px rgba(0,0,0,0.50);
+    --shadow-soft:0 6px 18px rgba(0,0,0,0.40);
+    --theme:#FF8E9E;
+    --theme-deep:#F79AAB;
+    --theme-grad:linear-gradient(135deg,#FF9EAC,#EC647E);
+    --theme-soft:rgba(255,142,158,0.24);
+  }
+  [data-theme="dark"] .app{
+    background:
+      radial-gradient(120% 55% at 50% -12%, rgba(255,158,172,0.16) 0%, rgba(255,158,172,0) 60%),
+      radial-gradient(120% 60% at 10% -10%, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 55%),
+      radial-gradient(120% 60% at 110% 5%, rgba(236,100,126,0.12) 0%, rgba(236,100,126,0) 50%),
+      var(--bg);
+  }
+  [data-theme="dark"] .overlay{ background:rgba(0,0,0,0.55); }
+  [data-theme="dark"] .donut circle.donut-empty{ stroke:#2C2B35; }
+  [data-theme="dark"] .freq-bar{ background:rgba(255,255,255,0.08); }
+  [data-theme="dark"] .track{ background:rgba(255,255,255,0.08); }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","华文圆体","Microsoft YaHei",-apple-system,system-ui,sans-serif;
+    font-weight:600;
+    letter-spacing:0.5px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .app{
+    position:relative;
+    max-width:440px;
+    min-height:100vh;
+    min-height:100dvh;
+    margin:0 auto;
+    padding:26px 16px 40px;
+    background:
+      radial-gradient(120% 55% at 50% -12%, rgba(255,158,172,0.22) 0%, rgba(255,158,172,0) 60%),
+      radial-gradient(120% 60% at 10% -10%, #ffffff 0%, rgba(255,255,255,0) 55%),
+      radial-gradient(120% 60% at 110% 5%, #f3eee9 0%, rgba(243,238,233,0) 50%),
+      var(--bg);
+  }
+
+  /* ---------- 大标题 ---------- */
+  .app-title{ text-align:center; margin:4px 0 16px; }
+  .app-title .at-main{
+    display:block;
+    font-size:36px; font-weight:800; letter-spacing:3px; line-height:1.1;
+    background:var(--theme-grad);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 4px rgba(236,100,126,0.18));
+  }
+  .app-title .at-sub{
+    display:block; margin-top:4px;
+    font-size:11px; font-weight:700; letter-spacing:4px; color:var(--text-soft);
+  }
+
+  /* ---------- 顶部栏 ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin:6px 4px 18px;
+  }
+  .month-nav{ display:flex; align-items:center; gap:10px; }
+  .nav-btn{
+    width:42px; height:42px;
+    border:none; border-radius:50%;
+    background:var(--bubble-bg);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--bubble-border);
+    box-shadow:var(--shadow-soft);
+    font-size:20px; color:var(--text);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .nav-btn:active{ transform:scale(0.88); }
+  .title-wrap{ text-align:center; }
+  .title-year{ font-size:13px; color:var(--text-soft); letter-spacing:2px; }
+  .title-month{ font-size:30px; font-weight:800; color:var(--theme-deep); }
+  .top-actions{ display:flex; gap:10px; }
+  .icon-btn{
+    width:46px; height:46px;
+    border:none; border-radius:50%;
+    background:var(--bubble-bg);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--theme-soft);
+    box-shadow:var(--shadow-soft);
+    font-size:22px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1), border-color .2s ease;
+  }
+  .icon-btn:active{ transform:scale(0.88); }
+  .icon-btn.active{
+    background:var(--theme-grad); border-color:rgba(255,255,255,0.5);
+  }
+  .icon-btn.active svg{ stroke:#fff; }
+
+  /* 激活筛选条 */
+  .filter-chip{
+    max-width:374px; margin:-6px auto 14px;
+    display:flex; align-items:center; gap:8px;
+    background:var(--theme-soft); border:1px solid var(--theme-tint, rgba(255,142,158,0.4));
+    border-radius:999px; padding:7px 12px; font-size:13px; color:var(--text);
+  }
+  .fc-label{ font-weight:800; color:var(--theme-deep); white-space:nowrap; }
+  .fc-names{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-soft); }
+  .fc-clear{ border:none; background:rgba(0,0,0,0.06); color:var(--text-soft);
+    width:22px; height:22px; border-radius:50%; font-size:12px; cursor:pointer; flex:none; }
+  .fc-clear:active{ transform:scale(0.9); }
+
+  /* 筛选弹窗 */
+  .filter-actions{ display:flex; gap:10px; margin:0 2px 12px; }
+  .mini-btn{ flex:1; height:42px; border-radius:999px; border:1px solid var(--bubble-border);
+    background:var(--bubble-bg); font-family:inherit; font-size:14px; font-weight:700; color:var(--text); cursor:pointer; }
+  .mini-btn:active{ transform:scale(0.95); }
+  .filter-list{ margin:0 2px 14px; }
+  .filter-item{ display:flex; align-items:center; gap:12px; padding:12px 14px;
+    background:var(--bubble-bg); border:1px solid var(--bubble-border); border-radius:18px; margin-bottom:10px; cursor:pointer; }
+  .filter-item .fi-dot{ width:14px; height:14px; border-radius:50%; flex:none; }
+  .filter-item .fi-name{ flex:1; font-size:16px; font-weight:700; }
+  .filter-item .fi-check{ width:24px; height:24px; border-radius:50%; border:2px solid var(--text-soft);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; flex:none; }
+  .filter-item.on .fi-check{ background:var(--theme-deep); border-color:var(--theme-deep); }
+  .filter-item.on{ border-color:var(--theme-soft); }
+
+  /* 日历筛选：未匹配日变暗 */
+  .cell.dimmed{ opacity:0.32; }
+  .daydots{ display:flex; gap:2px; justify-content:center; align-items:center; height:14px; }
+  .daydots i{ width:6px; height:6px; border-radius:50%; display:block; }
+
+  /* ---------- 星期表头 ---------- */
+  .cal-wrap{ max-width:374px; margin:0 auto; }
+  .weekhead{
+    display:grid; grid-template-columns:repeat(7,1fr);
+    gap:8px; margin:0 0 8px;
+  }
+  .weekhead span{
+    text-align:center; font-size:13px; color:var(--text-soft);
+    padding:4px 0;
+  }
+
+  /* ---------- 月历网格 ---------- */
+  .grid{
+    display:grid; grid-template-columns:repeat(7,1fr);
+    gap:8px;
+  }
+  .cell{
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .daywrap{
+    position:relative;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  /* 日期数字：仅周一/周日显示，放在圆点左右两侧，独立小字，与灰底明显拉开距离 */
+  .daynum-side{
+    position:absolute; top:14px; transform:translateY(-50%);
+    font-size:11px; font-weight:800; color:var(--text-soft);
+    pointer-events:none; white-space:nowrap;
+  }
+  .daynum-side.left{ left:-20px; }
+  .daynum-side.right{ right:-20px; }
+  /* 所有日期圆底统一大小 */
+  .day{
+    width:28px; height:28px;
+    border-radius:50%;
+    background:var(--circle-bg);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+    cursor:pointer;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease;
+    overflow:hidden;
+    flex:none;
+  }
+  .day.has-record{ box-shadow:var(--shadow-soft); }
+  .day.has-record:active{ transform:scale(0.9); }
+  .day.today{ box-shadow:0 0 0 3px #ffffff, 0 0 0 5px rgba(255,142,158,0.55); }
+  /* 记录日圆下方独立小行：心情图标 */
+  .daymood{
+    height:14px; font-size:13px; line-height:14px;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+
+  /* ---------- 紧跟日历的大按钮 ---------- */
+  .cta{
+    width:100%; height:78px; margin-top:22px;
+    border:none; border-radius:30px;
+    background:var(--theme-grad);
+    backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    border:1px solid rgba(255,255,255,0.55);
+    box-shadow:0 16px 40px rgba(236,100,126,0.42), inset 0 1px 0 rgba(255,255,255,0.5);
+    font-size:22px; font-weight:800; color:#fff;
+    letter-spacing:3px;
+    text-shadow:0 1px 3px rgba(180,55,85,0.35);
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    cursor:pointer;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .cta:active{ transform:scale(0.96); }
+
+  /* ---------- 弹窗通用 ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50;
+    background:rgba(249,249,250,0.45);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .sheet{
+    width:100%; max-width:440px;
+    max-height:90vh; overflow-y:auto;
+    background:var(--glass-bg);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--glass-border);
+    border-radius:38px 38px 30px 30px;
+    box-shadow:0 20px 60px rgba(170,158,148,0.35);
+    padding:26px 22px 30px;
+    margin-bottom:0;
+    transform:translateY(40px) scale(0.98);
+    transition:transform .4s cubic-bezier(.22,1,.36,1);
+  }
+  .overlay.show .sheet{ transform:translateY(0) scale(1); }
+
+  .sheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .sheet-date{ font-size:22px; font-weight:800; color:var(--text); }
+  .sheet-sub{ font-size:13px; color:var(--text-soft); margin-bottom:18px; }
+  .close-x{
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid var(--bubble-border);
+    background:var(--bubble-bg);
+    font-size:18px; color:var(--text); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .close-x:active{ transform:scale(0.88); }
+
+  .section-label{ font-size:14px; color:var(--text-soft); margin:14px 4px 10px; }
+
+  /* 分区卡片：爱好 / 心情 各成一块，错落分明 */
+  .block-card{
+    background:var(--bubble-bg);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--bubble-border);
+    border-radius:30px;
+    box-shadow:var(--shadow-soft);
+    padding:16px 14px 18px;
+    margin:16px 2px;
+  }
+  .block-head{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:16px; font-weight:800; color:var(--text);
+    margin:2px 6px 12px;
+  }
+  .block-head::before{
+    content:""; width:9px; height:9px; border-radius:50%;
+    background:var(--theme); margin-right:9px; flex:none;
+    box-shadow:0 0 0 4px var(--theme-soft);
+  }
+  .bh-title{ flex:1; }
+
+  /* 爱好区“选好了”按钮：选完爱好才出现，点了再问心情 */
+  .pick-done{
+    display:block; margin:16px auto 2px;
+    padding:12px 32px; border-radius:999px;
+    background:var(--bubble-bg-strong);
+    border:1px solid var(--theme-soft);
+    color:var(--theme-deep); font-family:inherit;
+    font-size:16px; font-weight:800; letter-spacing:1px; cursor:pointer;
+    box-shadow:var(--shadow-soft);
+    opacity:0; transform:translateY(8px) scale(0.96); pointer-events:none;
+    transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .pick-done.show{ opacity:1; transform:none; pointer-events:auto; }
+  .pick-done:active{ transform:scale(0.94); }
+
+  /* 泡泡池 —— 紧凑流式排版，文字完整显示，一行 3~4 个 */
+  .pool{
+    display:flex; flex-wrap:wrap; gap:9px 8px;
+    justify-content:center; align-items:center;
+    padding:10px 4px 4px;
+  }
+  .bubble-wrap{
+    margin-top:var(--mt,0px);
+    animation:float var(--dur,3.4s) ease-in-out infinite;
+    animation-delay:var(--delay,0s);
+  }
+  @keyframes float{
+    0%{ transform:translate(0,0); }
+    50%{ transform:translate(var(--fx,6px), var(--fy,-6px)); }
+    100%{ transform:translate(0,0); }
+  }
+  .bubble{
+    --c:#cccccc;
+    padding:9px 15px;
+    border-radius:40px;
+    background:var(--bubble-bg);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--bubble-border);
+    box-shadow:var(--shadow-soft);
+    font-size:15px; font-weight:600; color:var(--text);
+    letter-spacing:0.3px;
+    cursor:pointer; user-select:none;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .25s ease, box-shadow .25s ease;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    white-space:nowrap;
+  }
+  .bubble:active{ transform:scale(0.9); }
+  .bubble.selected{
+    background:var(--bubble-bg-strong);
+    box-shadow:0 0 0 2px var(--c), 0 8px 20px rgba(186,176,166,0.30);
+    transform:scale(1.04);
+  }
+  .bubble .dot{
+    width:11px; height:11px; border-radius:50%;
+    background:var(--c);
+    box-shadow:0 0 0 2px rgba(255,255,255,0.7) inset;
+    flex:none;
+  }
+  .bubble.pop{ animation:pop .35s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pop{ 0%{transform:scale(0.9);} 60%{transform:scale(1.12);} 100%{transform:scale(1.04);} }
+
+  /* 新建爱好（泡泡里的 + 号） */
+  .add-bubble{ color:var(--text-soft); font-weight:800; border-style:dashed; }
+  .bubble-input{
+    padding:11px 14px; border:none; outline:none;
+    border-radius:40px;
+    background:var(--bubble-bg-strong);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--bubble-border);
+    box-shadow:var(--shadow-soft);
+    font-family:inherit; font-size:15px; font-weight:600; color:var(--text);
+    letter-spacing:0.3px; width:100%;
+  }
+  .bubble-input::placeholder{ color:var(--text-soft); }
+
+  /* 心情 */
+  .mood-row{
+    display:flex; flex-wrap:wrap; gap:12px; justify-content:center;
+    margin-top:6px;
+  }
+  .mood{
+    width:54px; height:54px; border-radius:50%;
+    background:var(--bubble-bg);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--bubble-border);
+    box-shadow:var(--shadow-soft);
+    font-size:26px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease;
+  }
+  .mood:active{ transform:scale(0.9); }
+  .mood.selected{
+    background:var(--bubble-bg-strong);
+    box-shadow:0 0 0 3px var(--theme), 0 8px 20px rgba(236,100,126,0.30);
+    transform:scale(1.1);
+  }
+  .mood-label{ font-size:11px; color:var(--text-soft); text-align:center; margin-top:2px; }
+  .skip-link{
+    border:1px solid var(--theme-soft); background:var(--bubble-bg);
+    color:var(--theme-deep); font-size:13px; font-weight:700; cursor:pointer;
+    padding:6px 16px; border-radius:999px; font-family:inherit; letter-spacing:0.5px;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .skip-link:active{ transform:scale(0.9); }
+
+  /* 完成按钮 */
+  .done-btn{
+    width:100%; height:56px; margin-top:24px;
+    border:none; border-radius:999px;
+    background:var(--theme-grad);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.55);
+    box-shadow:0 14px 34px rgba(236,100,126,0.40), inset 0 1px 0 rgba(255,255,255,0.5);
+    font-size:18px; font-weight:800; color:#fff;
+    letter-spacing:2px; cursor:pointer;
+    text-shadow:0 1px 3px rgba(180,55,85,0.35);
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .done-btn:active{ transform:scale(0.95); }
+
+  /* 整理爱好：删除 / 恢复 */
+  .edit-toggle{
+    border:1px solid var(--theme-soft); background:var(--bubble-bg);
+    color:var(--theme-deep); font-size:13px; font-weight:700;
+    padding:5px 14px; border-radius:999px; font-family:inherit; cursor:pointer;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1), background .2s ease, color .2s ease;
+  }
+  .edit-toggle.active{ background:var(--theme-grad); color:#fff; border-color:rgba(255,255,255,0.5); text-shadow:0 1px 2px rgba(180,55,85,0.35); }
+  .edit-toggle:active{ transform:scale(0.92); }
+  .bubble.del-mode{ position:relative; }
+  .bubble .del-x{
+    position:absolute; top:-7px; right:-7px; width:21px; height:21px; border-radius:50%;
+    background:#fff; color:var(--theme-deep); border:1px solid var(--theme-soft);
+    font-size:12px; font-weight:800; display:none; align-items:center; justify-content:center;
+    box-shadow:var(--shadow-soft); z-index:3; cursor:pointer;
+  }
+  .bubble.del-mode .del-x{ display:flex; }
+  .restore-row{ width:100%; margin-top:8px; padding-top:10px; border-top:1px dashed var(--bubble-border); display:flex; flex-wrap:wrap; gap:10px; }
+  .restore-hint{ font-size:12px; color:var(--text-soft); margin:2px 4px 10px; }
+  .restore-bubble{ opacity:0.7; }
+  .bubble-wrap.span{ width:100%; }
+
+  /* 爱好频率：搜索 + 概括总结 */
+  .freq-search{ margin:0 2px 12px; }
+  .freq-search-input{
+    width:100%; height:46px; border-radius:999px;
+    border:1px solid var(--bubble-border);
+    background:var(--bubble-bg-strong);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    padding:0 20px; font-family:inherit; font-size:15px; font-weight:600; color:var(--text);
+    outline:none;
+  }
+  .freq-search-input::placeholder{ color:var(--text-soft); }
+  .freq-summary{
+    font-size:14px; color:var(--text); background:var(--theme-soft);
+    border-radius:16px; padding:11px 14px; line-height:1.6; margin:0 2px 14px;
+  }
+
+  /* ---------- 统计看板 ---------- */
+  .stat-scroll{ max-height:90vh; overflow-y:auto; }
+  /* 可折叠的排行区块 */
+  .collapsible{ margin:6px 0 6px; }
+  .coll-head{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:14px; color:var(--text-soft); margin:14px 4px 10px;
+    cursor:pointer; user-select:none;
+  }
+  .coll-head .chev{ font-size:11px; color:var(--theme-deep); transition:transform .25s ease; }
+  .collapsible.collapsed .rank-list{ display:none; }
+  .collapsible.collapsed .chev{ transform:rotate(-90deg); }
+
+  .rank-list{ margin:6px 4px 18px; }
+  .rank-item{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .rank-no{ width:24px; font-size:15px; color:var(--text-soft); text-align:center; flex:none; }
+  .rank-body{ flex:1; }
+  .rank-top{ display:flex; justify-content:space-between; font-size:15px; margin-bottom:6px; }
+  .rank-name{ font-weight:700; }
+  .rank-count{ color:var(--text-soft); }
+  .track{ height:14px; border-radius:999px; background:rgba(0,0,0,0.05); overflow:hidden; }
+  .fill{ height:100%; border-radius:999px; transition:width .6s cubic-bezier(.22,1,.36,1); }
+
+  .donut-wrap{ display:flex; flex-direction:column; align-items:center; margin:6px 0 4px; }
+  .donut-title{ font-size:15px; font-weight:800; color:var(--text); margin-bottom:2px; }
+  .donut{ width:100%; max-width:340px; margin:0 auto; }
+  .donut svg{ width:100%; height:auto; display:block; overflow:visible; }
+  .donut-cap{ text-align:center; font-size:13px; font-weight:700; color:var(--text-soft); margin:2px 0 2px; }
+  .donut-lbl-name{ font-size:12px; font-weight:700; fill:var(--text); }
+  .donut-lbl-pct{ font-size:12px; font-weight:800; fill:var(--theme-deep); }
+  .donut-line{ stroke:#cfc7bf; stroke-width:1.2; }
+
+  /* 本月心情小结 */
+  .mood-summary{ display:flex; flex-wrap:wrap; gap:8px 10px; justify-content:center; margin:4px 0 2px; }
+  .mood-chip{ display:flex; align-items:center; gap:5px;
+    background:var(--bubble-bg); border:1px solid var(--bubble-border);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border-radius:999px; padding:5px 12px; font-size:13px; font-weight:700; color:var(--text);
+    box-shadow:var(--shadow-soft); }
+  .mood-chip .mc-emoji{ font-size:16px; }
+  .mood-chip .mc-count{ color:var(--theme-deep); font-weight:800; }
+  .mood-sentence{ text-align:center; font-size:13px; color:var(--text-soft); margin:8px 4px 0; line-height:1.5; }
+
+  /* 总结内双 Tab */
+  .tabs{ display:flex; gap:8px; margin:2px 2px 16px; }
+  .tab{ flex:1; height:46px; border-radius:999px; border:1px solid var(--bubble-border);
+    background:var(--bubble-bg); color:var(--text-soft); font-family:inherit;
+    font-size:15px; font-weight:700; cursor:pointer;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1), background .2s ease, color .2s ease; }
+  .tab.active{ background:var(--theme-grad); color:#fff; border-color:rgba(255,255,255,0.5);
+    box-shadow:0 10px 24px rgba(236,100,126,0.34), inset 0 1px 0 rgba(255,255,255,0.5);
+    text-shadow:0 1px 2px rgba(180,55,85,0.35); }
+  .tab:active{ transform:scale(0.96); }
+  .tab-desc{ font-size:13px; color:var(--text-soft); line-height:1.6; margin:0 4px 12px; }
+  .tab-desc b{ color:var(--theme-deep); }
+
+  /* 爱好频率卡片 */
+  .freq-list{ margin:2px 2px 4px; }
+  .freq-card{ background:var(--bubble-bg); border:1px solid var(--bubble-border);
+    border-radius:24px; padding:14px 16px; margin-bottom:12px; box-shadow:var(--shadow-soft);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
+  .freq-top{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .freq-dot{ width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 0 3px rgba(255,255,255,0.5); }
+  .freq-name{ font-size:17px; font-weight:800; flex:1; }
+  .freq-count{ font-size:15px; font-weight:800; color:var(--theme-deep); }
+  .freq-meta{ font-size:13px; color:var(--text-soft); margin-bottom:8px; }
+  .freq-tip{ font-size:14px; color:var(--text); background:var(--theme-soft);
+    border-radius:14px; padding:9px 12px; line-height:1.5; }
+  .freq-bar{ height:9px; border-radius:999px; background:rgba(0,0,0,0.05); overflow:hidden; margin-top:10px; }
+  .freq-fill{ height:100%; border-radius:999px; }
+  /* 爱好卡片（已无展开态） */
+
+  /* 次数排行（环形图的条形版本） */
+  .rank-list{ display:flex; flex-direction:column; gap:12px; margin-top:6px; }
+  .rank-item{ display:flex; align-items:center; gap:12px; }
+  .rank-no{ width:22px; height:22px; flex:none; border-radius:50%; background:var(--theme-soft); color:var(--theme-deep);
+    font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .rank-body{ flex:1; min-width:0; }
+  .rank-top{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:5px; }
+  .rank-name{ font-size:15px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rank-count{ font-size:13px; font-weight:800; color:var(--theme-deep); flex:none; margin-left:8px; }
+  .track{ height:10px; border-radius:999px; background:rgba(0,0,0,0.05); overflow:hidden; }
+  .fill{ height:100%; border-radius:999px; transition:width .8s cubic-bezier(.22,1,.36,1); }
+
+  .io-row{ display:flex; gap:12px; margin-top:8px; }
+  .io-btn{
+    flex:1; height:50px; border-radius:999px; border:1px solid var(--bubble-border);
+    background:var(--bubble-bg); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    font-size:15px; font-weight:700; color:var(--text); cursor:pointer;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .io-btn:active{ transform:scale(0.94); }
+
+  /* 备份 / 恢复弹窗 */
+  .backup-sheet{ max-width:420px; border-radius:30px; }
+  .backup-hint{ font-size:13px; line-height:1.6; color:var(--text-soft); margin:2px 0 12px; }
+  .backup-text{
+    width:100%; height:230px; resize:none; border-radius:16px;
+    border:1px solid var(--bubble-border); background:var(--bg);
+    padding:12px; font-size:12px; line-height:1.5; color:var(--text);
+    font-family:"SFMono-Regular",Consolas,Menlo,monospace;
+    -webkit-user-select:text; user-select:text;
+  }
+  .backup-actions{ display:flex; gap:10px; margin-top:14px; }
+  .backup-actions .sheet-btn{ flex:1; }
+  .sheet-btn.ghost{ background:var(--bubble-bg); color:var(--text); border:1px solid var(--bubble-border); }
+  .sheet-btn.primary{ background:var(--theme-grad); color:#fff; border:none; }
+  .sheet-x{
+    width:30px; height:30px; border-radius:50%; border:none; background:var(--bubble-bg);
+    color:var(--text-soft); font-size:15px; cursor:pointer;
+  }
+
+  .empty-hint{ text-align:center; color:var(--text-soft); font-size:14px; padding:30px 0; }
+
+  /* 轻提示 */
+  .toast{
+    position:fixed; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px);
+    background:rgba(58,58,58,0.85); color:#fff; padding:12px 22px; border-radius:999px;
+    font-size:14px; font-weight:600; z-index:99; opacity:0; pointer-events:none;
+    transition:opacity .3s ease, transform .3s ease;
+    backdrop-filter:blur(8px);
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+<script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
+<script>
+(function(){
+  try{
+    var beacon=new BeaconAction({
+      appkey:'0WEB06U85YBSLJNL',
+      versionCode:'1.0.0',
+      channelID:'share',
+      delay:1000,
+      sessionDuration:30*60*1000,
+      isOversea:false,
+      needReportRqdEvent:false
+    });
+    beacon.onDirectUserAction('preview_page_view',{
+      'url':location.href,
+      'referrer':document.referrer,
+      'title':document.title,
+      'sandbox_id':'698f009bf8394a0ea233b4bda92b0bea'
+    });
+  }catch(e){}
+})();
+</script></head>
+<body>
+<div class="app" id="app">
+  <div class="app-title">
+    <span class="at-main">兴趣日历</span>
+    <span class="at-sub">MY VIBE TRACKER</span>
+  </div>
+  <div class="topbar">
+    <div class="month-nav">
+      <button class="nav-btn" id="prevBtn">‹</button>
+      <div class="title-wrap">
+        <div class="title-year" id="yearLabel">2026</div>
+        <div class="title-month" id="monthLabel">7月</div>
+      </div>
+      <button class="nav-btn" id="nextBtn">›</button>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="filterBtn" title="筛选活动" aria-label="筛选活动">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#E86C84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="statBtn" title="本月总结" aria-label="本月总结">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+          <circle cx="12" cy="12" r="8.6" stroke="rgba(232,108,132,0.28)" stroke-width="3"/>
+          <path d="M12 3.4 a8.6 8.6 0 0 1 7.5 4.4" stroke="#E86C84" stroke-width="3" stroke-linecap="round"/>
+          <path d="M19.5 7.8 a8.6 8.6 0 0 1 -3.1 11.1" stroke="#F4BE8C" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="3" fill="#FF8E9E"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" title="切换暗夜/白天" aria-label="切换暗夜模式">🌙</button>
+    </div>
+  </div>
+
+  <div class="filter-chip" id="filterChip" style="display:none">
+    <span class="fc-label">🔍 只看</span>
+    <span class="fc-names" id="fcNames"></span>
+    <button class="fc-clear" id="filterClear" aria-label="清除筛选">✕</button>
+  </div>
+
+  <div class="cal-wrap">
+    <div class="weekhead">
+      <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+  <button class="cta" id="fab">📝 记录今天</button>
+</div>
+
+<!-- 记录 / 编辑弹窗 -->
+<div class="overlay" id="recordOverlay">
+  <div class="sheet" id="recordSheet">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-date" id="recDate">今天</div>
+      </div>
+      <button class="close-x" id="recClose">×</button>
+    </div>
+    <div class="sheet-sub">选几个今天随心的爱好，再挑个心情～</div>
+
+    <div class="block-card">
+      <div class="block-head"><span class="bh-title">今天玩了什么？</span><button class="edit-toggle" id="editToggle" type="button">整理</button></div>
+      <div class="pool" id="pool"></div>
+      <button class="pick-done" id="pickDone" type="button">选好了 ✓</button>
+    </div>
+
+    <div class="block-card">
+      <div class="block-head" id="moodHead"><span class="bh-title">那么心情如何？</span><button class="skip-link" id="skipMood" type="button">跳过</button></div>
+      <div class="mood-row" id="moodRow"></div>
+    </div>
+
+    <button class="done-btn" id="doneBtn">完 成</button>
+  </div>
+</div>
+
+<!-- 统计看板弹窗 -->
+<div class="overlay" id="statOverlay">
+  <div class="sheet" id="statSheet">
+    <div class="sheet-head">
+      <div class="sheet-date">本月总结</div>
+      <button class="close-x" id="statClose">×</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabRead" type="button">📊 本月概览</button>
+      <button class="tab" id="tabFreq" type="button">📈 爱好明细</button>
+    </div>
+
+    <!-- 本月概览：整体画像（分布 + 心情） -->
+    <div class="tab-panel" id="panelRead">
+      <div class="tab-desc">这个月整体画像是怎样的 —— 时间都花在哪些爱好上、心情如何。</div>
+      <div class="donut-wrap">
+        <div class="donut" id="donut"></div>
+        <div class="donut-cap" id="donutCap">本月共 0 次记录</div>
+      </div>
+
+      <div class="section-label">心情总结</div>
+      <div class="mood-summary" id="moodSummary"></div>
+
+      <div class="section-label">次数排行</div>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+
+    <!-- 各爱好明细：每种爱好的出场率 + 哪天干了 -->
+    <div class="tab-panel" id="panelFreq" style="display:none">
+      <div class="tab-desc">每个爱好的<b>出场率、最近一次、总次数</b>。</div>
+      <div class="freq-search"><input class="freq-search-input" id="freqSearch" placeholder="搜索爱好…" /></div>
+      <div class="freq-summary" id="freqSummary"></div>
+      <div class="freq-list" id="freqList"></div>
+    </div>
+
+    <div class="io-row">
+      <button class="io-btn" id="exportBtn">⬇ 导出数据</button>
+      <button class="io-btn" id="importBtn">⬆ 导入数据</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none" />
+  </div>
+</div>
+
+<!-- 筛选活动弹窗 -->
+<div class="overlay" id="filterOverlay">
+  <div class="sheet" id="filterSheet">
+    <div class="sheet-head">
+      <div class="sheet-date">筛选活动</div>
+      <button class="close-x" id="filterClose">×</button>
+    </div>
+    <div class="sheet-sub">勾选想看的活动，主界面日历只高亮这些天</div>
+    <div class="filter-actions">
+      <button class="mini-btn" id="filterAll" type="button">全选</button>
+      <button class="mini-btn" id="filterNone" type="button">清空</button>
+    </div>
+    <div class="filter-list" id="filterList"></div>
+    <button class="done-btn" id="filterDone" type="button">完 成</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 数据备份 / 恢复 -->
+<div class="overlay" id="backupOverlay">
+  <div class="sheet backup-sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="backupTitle">数据备份</div>
+      <button class="sheet-x" id="backupClose">✕</button>
+    </div>
+    <p class="backup-hint" id="backupHint"></p>
+    <textarea id="backupText" class="backup-text" spellcheck="false"></textarea>
+    <div class="backup-actions">
+      <button class="sheet-btn ghost" id="backupCopy">复制全部</button>
+      <button class="sheet-btn primary" id="backupPick">选择文件</button>
+      <button class="sheet-btn primary" id="backupDo">导入</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 数据：预设兴趣 & 色盘 ============ */
+  const PRESETS = ["刷抖音","蛋仔派对","打瓦","看短剧","刷小红书","玩AI","购物","看小说","做公众号","打扫","写文发文","算八字","唱歌","P图","体育锻炼","看书","画画","做指甲","写诗词","做PPT","玩小游戏","做饭"];
+
+  // 和谐 7 色泡泡色盘（低饱和奶油莫兰迪，渐变起来更协调）
+  const PALETTE7 = ["#F2A9A0","#F4BE8C","#EBD98C","#A8D5B5","#9FC8DE","#B6A8D8","#E3A6C4"];
+
+  // 预设兴趣从 7 色盘循环取色（最多 7 种颜色，整体更统一）
+  const PRESET_COLORS = {
+    "刷抖音":"#9FC8DE","蛋仔派对":"#B6A8D8","打瓦":"#A8D5B5","看短剧":"#F4BE8C","刷小红书":"#E3A6C4",
+    "玩AI":"#E3A6C4","购物":"#F4BE8C","看小说":"#B6A8D8","做公众号":"#A8D5B5","打扫":"#9FC8DE",
+    "写文发文":"#F2A9A0","算八字":"#F2A9A0","唱歌":"#E3A6C4","P图":"#F4BE8C","体育锻炼":"#B6A8D8",
+    "看书":"#F2A9A0","画画":"#F2A9A0","做指甲":"#A8D5B5","写诗词":"#EBD98C","做PPT":"#EBD98C",
+    "玩小游戏":"#EBD98C","做饭":"#9FC8DE"
+  };
+
+  // 自定义爱好同样从 7 色盘循环分配
+  const ADVANCED_PALETTE = PALETTE7;
+
+  const MOODS = [
+    {e:"🤩",n:"超爽"},{e:"😊",n:"开心"},{e:"😐",n:"还行"},{e:"😢",n:"难过"},
+    {e:"😫",n:"好累"},{e:"😠",n:"愤怒"},{e:"😴",n:"犯困"}
+  ];
+
+  const STORE_KEY = "vibe_tracker_v1";
+
+  /* ============ 状态 ============ */
+  let state = { records:{}, customHobbies:{}, hidden:[] };
+  let viewYear, viewMonth; // 当前显示的年/月（month 0-11）
+  let curDate = null;      // 当前编辑的日期字符串 YYYY-MM-DD
+  let selHobbies = new Set();
+  let selMood = null;
+  let editMode = false;    // 整理爱好模式
+  let lastFreqItems = [];  // 最近一次计算的爱好频率数据（供搜索过滤）
+  let filterOn = false;       // 主界面筛选是否启用
+  let filterSet = new Set();  // 启用时：要显示的活动
+  let tmpFilter = new Set();  // 筛选弹窗里的工作副本
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY);
+      if(raw){ const p = JSON.parse(raw); state.records = p.records||{}; state.customHobbies = p.customHobbies||{}; state.hidden = Array.isArray(p.hidden)? p.hidden : []; }
+      // 清理：自定义爱好若与预设重名，则视为重复，移除自定义副本（解决“两个唱歌”之类）
+      Object.keys(state.customHobbies).forEach(k=>{ if(PRESETS.includes(k)) delete state.customHobbies[k]; });
+      if(migrateRecords()) save();
+    }catch(e){ console.warn("load fail", e); }
+  }
+  function save(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ console.warn("save fail", e); }
+  }
+
+  // 别名归并：历史上记在「写文」「发文」下的日子，全部并入「写文发文」（共用一色）
+  function migrateRecords(){
+    const alias = { "写文":"写文发文", "发文":"写文发文" };
+    let changed = false;
+    Object.keys(state.records).forEach(d=>{
+      const rec = state.records[d];
+      if(!rec || !Array.isArray(rec.hobbies)) return;
+      let touched = false;
+      const set = new Set();
+      rec.hobbies.forEach(h=>{
+        if(alias[h]){ set.add(alias[h]); touched = true; }
+        else set.add(h);
+      });
+      if(touched){ rec.hobbies = Array.from(set); changed = true; }
+    });
+    ["写文","发文"].forEach(k=>{
+      if(state.customHobbies[k]){ delete state.customHobbies[k]; changed = true; }
+    });
+    return changed;
+  }
+
+  function colorOf(name){
+    if(PRESET_COLORS[name]) return PRESET_COLORS[name];
+    if(state.customHobbies[name]) return state.customHobbies[name];
+    return "#cccccc";
+  }
+  function poolNames(){
+    const presets = PRESETS.filter(p=> !state.hidden.includes(p));
+    const customs = Object.keys(state.customHobbies).filter(c=> !PRESETS.includes(c));
+    return presets.concat(customs);
+  }
+  // 筛选是否真正生效：选中一部分（既非空、也非全选）才算
+  function filterActive(){ return filterOn; }
+  // 智能排序：统计该爱好在所有记录中被选中的次数（常用的自然靠前）
+  function hobbyScore(name){
+    let s = 0;
+    Object.values(state.records).forEach(r=>{
+      if(r.hobbies && r.hobbies.indexOf(name) !== -1) s++;
+    });
+    return s;
+  }
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function dateStr(y,m,d){ return y+"-"+pad(m+1)+"-"+pad(d); }
+  function todayStr(){
+    const t = new Date(); return dateStr(t.getFullYear(), t.getMonth(), t.getDate());
+  }
+
+  /* ============ 渐变生成（核心） ============ */
+  function gradientFor(names){
+    const colors = names.map(colorOf);
+    if(colors.length === 0) return "var(--circle-bg)";
+    if(colors.length === 1) return colors[0];
+    const stops = colors.map((c,i)=> c + " " + Math.round(i/(colors.length-1)*100) + "%").join(", ");
+    return "linear-gradient(135deg, " + stops + ")";
+  }
+
+  /* ============ 渲染月历 ============ */
+  const grid = document.getElementById("grid");
+  const yearLabel = document.getElementById("yearLabel");
+  const monthLabel = document.getElementById("monthLabel");
+
+  function renderMonth(){
+    yearLabel.textContent = viewYear;
+    monthLabel.textContent = (viewMonth+1) + "月";
+
+    grid.innerHTML = "";
+    const first = new Date(viewYear, viewMonth, 1);
+    const lead = (first.getDay()+6)%7; // 周一=0
+    const days = new Date(viewYear, viewMonth+1, 0).getDate();
+    const tStr = todayStr();
+
+    for(let i=0;i<42;i++){
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      const dayNum = i - lead + 1;
+      if(dayNum < 1 || dayNum > days){
+        cell.classList.add("empty");
+        grid.appendChild(cell);
+        continue;
+      }
+      const dStr = dateStr(viewYear, viewMonth, dayNum);
+      const rec = state.records[dStr];
+      const isMon = (i%7===0), isSun = (i%7===6);
+      // 筛选：只保留选中的活动（全选/未选 = 不过滤）
+      const active = filterActive();
+      const filtered = rec && rec.hobbies.filter(h=> !active || filterSet.has(h));
+      const match = !!(filtered && filtered.length>0);
+
+      const wrap = document.createElement("div");
+      wrap.className = "daywrap";
+
+      const day = document.createElement("div");
+      day.className = "day";
+      if(rec) day.classList.add("has-record");
+      if(dStr === tStr) day.classList.add("today");
+      if(match){
+        day.style.background = gradientFor(filtered);
+      }else if(rec){
+        day.style.background = "var(--circle-bg)";
+      }
+      day.style.cursor = "pointer";
+      day.addEventListener("click", ()=> openRecord(dStr, !!rec));
+      wrap.appendChild(day);
+
+      // 圆下方：筛选生效时显示匹配活动的彩色小点；否则显示心情图标
+      const moodEl = document.createElement("div");
+      if(active && match){
+        moodEl.className = "daydots";
+        moodEl.innerHTML = filtered.map(h=> '<i style="background:'+colorOf(h)+'"></i>').join("");
+      }else{
+        moodEl.className = "daymood";
+        if(rec && rec.mood){
+          const mo = MOODS.find(m=> m.n === rec.mood);
+          moodEl.textContent = mo ? mo.e : "";
+        }
+      }
+      wrap.appendChild(moodEl);
+
+      // 有记录但没匹配到筛选活动 → 整格变暗
+      if(active && rec && !match) cell.classList.add("dimmed");
+
+      // 日期数字：周一在左、周日在右，独立小字，不进圆内
+      if(isMon || isSun){
+        const num = document.createElement("div");
+        num.className = "daynum-side " + (isMon ? "left" : "right");
+        num.textContent = dayNum;
+        wrap.appendChild(num);
+      }
+
+      cell.appendChild(wrap);
+      grid.appendChild(cell);
+    }
+  }
+
+  /* ============ 记录弹窗 ============ */
+  const recordOverlay = document.getElementById("recordOverlay");
+  const recordSheet = document.getElementById("recordSheet");
+  const recDate = document.getElementById("recDate");
+  const poolEl = document.getElementById("pool");
+  const moodRow = document.getElementById("moodRow");
+
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  const BUBBLE_RADII = ['42px 36px 44px 38px','36px 44px 38px 42px','44px 40px 36px 42px','38px 42px 44px 36px','40px 38px 42px 44px'];
+  function wrapFloat(el){
+    const wrap = document.createElement("div");
+    wrap.className = "bubble-wrap";
+    wrap.style.setProperty("--fx", rand(-4,4).toFixed(1)+"px");
+    wrap.style.setProperty("--fy", rand(-4,4).toFixed(1)+"px");
+    wrap.style.setProperty("--dur", rand(3,4).toFixed(2)+"s");
+    wrap.style.setProperty("--delay", rand(0,2).toFixed(2)+"s");
+    wrap.style.setProperty("--mt", rand(-6,6).toFixed(0)+"px");
+    if(el.classList.contains("bubble")){
+      el.style.borderRadius = BUBBLE_RADII[Math.floor(Math.random()*BUBBLE_RADII.length)];
+    }
+    wrap.appendChild(el);
+    return wrap;
+  }
+
+  function buildBubble(name){
+    const b = document.createElement("div");
+    b.className = "bubble";
+    b.style.setProperty("--c", colorOf(name));
+    if(selHobbies.has(name)) b.classList.add("selected");
+    b.innerHTML = '<span class="dot"></span><span class="blabel">' + escapeHtml(name) + '</span>';
+
+    if(editMode){
+      b.classList.add("del-mode");
+      const dx = document.createElement("div");
+      dx.className = "del-x"; dx.textContent = "✕";
+      dx.addEventListener("click", (e)=>{ e.stopPropagation(); deleteHobby(name); });
+      b.appendChild(dx);
+    }
+
+    b.addEventListener("click", ()=>{
+      if(editMode) return;
+      if(selHobbies.has(name)){ selHobbies.delete(name); b.classList.remove("selected"); }
+      else {
+        selHobbies.add(name); b.classList.add("selected");
+        b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+      }
+      updatePickDone();
+    });
+    return wrapFloat(b);
+  }
+
+  function deleteHobby(name){
+    if(state.customHobbies[name]) delete state.customHobbies[name];
+    else if(!state.hidden.includes(name)) state.hidden.push(name);
+    selHobbies.delete(name);
+    save();
+    renderPool();
+    updatePickDone();
+    toast("已移除「" + name + "」");
+  }
+
+  function startInlineAdd(addB){
+    const wrap = addB.parentNode;
+    wrap.classList.add("span");
+    const input = document.createElement("input");
+    input.className = "bubble-input";
+    input.placeholder = "输入爱好名";
+    input.maxLength = 12;
+    wrap.replaceChild(input, addB);
+    input.focus();
+    let done = false;
+    const finish = (commit)=>{
+      if(done) return; done = true;
+      const name = input.value.trim();
+      if(commit && name){
+        if(PRESET_COLORS[name] || state.customHobbies[name]){
+          toast("这个爱好已经在啦～");
+        }else{
+          const idx = Object.keys(state.customHobbies).length % ADVANCED_PALETTE.length;
+          state.customHobbies[name] = ADVANCED_PALETTE[idx];
+          selHobbies.add(name);
+          save();
+        }
+      }
+      renderPool();
+      updatePickDone();
+    };
+    input.addEventListener("keydown", (e)=>{
+      if(e.key==="Enter") finish(true);
+      else if(e.key==="Escape") finish(false);
+    });
+    input.addEventListener("blur", ()=> finish(true));
+  }
+
+  function renderPool(){
+    poolEl.innerHTML = "";
+    const names = poolNames().slice();
+    // 按使用次数降序（Stable：并列时保持预设在前、自定义在后的原顺序）
+    names.sort((a,b)=> hobbyScore(b) - hobbyScore(a));
+    names.forEach(n=> poolEl.appendChild(buildBubble(n)));
+    if(editMode){
+      const addB = document.createElement("div");
+      addB.className = "bubble add-bubble";
+      addB.textContent = "+ 新建";
+      addB.addEventListener("click", ()=> startInlineAdd(addB));
+      poolEl.appendChild(wrapFloat(addB));
+    }
+
+    if(editMode && state.hidden.length){
+      const restore = document.createElement("div");
+      restore.className = "restore-row";
+      const hint = document.createElement("div");
+      hint.className = "restore-hint"; hint.textContent = "已隐藏的爱好（点一下恢复）：";
+      restore.appendChild(hint);
+      state.hidden.forEach(h=>{
+        const rb = document.createElement("div");
+        rb.className = "bubble restore-bubble";
+        rb.textContent = h;
+        rb.addEventListener("click", ()=>{
+          state.hidden = state.hidden.filter(x=> x!==h);
+          save(); renderPool();
+          toast("已恢复「" + h + "」");
+        });
+        restore.appendChild(wrapFloat(rb));
+      });
+      poolEl.appendChild(restore);
+    }
+    updatePickDone();
+  }
+
+  function updatePickDone(){
+    const pd = document.getElementById("pickDone");
+    if(pd) pd.classList.toggle("show", selHobbies.size > 0);
+  }
+
+  function renderMood(){
+    moodRow.innerHTML = "";
+    MOODS.forEach(m=>{
+      const wrap = document.createElement("div");
+      const btn = document.createElement("div");
+      btn.className = "mood";
+      if(selMood === m.n) btn.classList.add("selected");
+      btn.textContent = m.e;
+      btn.addEventListener("click", ()=>{
+        selMood = m.n;
+        Array.from(moodRow.children).forEach(c=> c.firstChild && c.firstChild.classList && c.firstChild.classList.remove("selected"));
+        btn.classList.add("selected");
+      });
+      const lab = document.createElement("div");
+      lab.className = "mood-label"; lab.textContent = m.n;
+      wrap.style.textAlign = "center";
+      wrap.appendChild(btn); wrap.appendChild(lab);
+      moodRow.appendChild(wrap);
+    });
+  }
+
+  function openRecord(dStr, isEdit){
+    curDate = dStr;
+    const rec = state.records[dStr];
+    selHobbies = new Set(rec ? rec.hobbies : []);
+    selMood = rec ? rec.mood : null;
+    editMode = false;
+    const et = document.getElementById("editToggle");
+    if(et) et.classList.remove("active");
+
+    const [y,m,d] = dStr.split("-").map(Number);
+    const wk = ["周日","周一","周二","周三","周四","周五","周六"][new Date(y,m-1,d).getDay()];
+    recDate.textContent = (dStr===todayStr()?"今天 · ":"") + (m) + "月" + d + "日 " + wk;
+
+    renderPool();
+    renderMood();
+    recordSheet.scrollTop = 0;
+    recordOverlay.classList.add("show");
+  }
+  function closeRecord(){ recordOverlay.classList.remove("show"); }
+
+  function saveRecord(){
+    if(selHobbies.size === 0){
+      // 全部清空 -> 恢复灰色
+      delete state.records[curDate];
+    }else{
+      state.records[curDate] = { hobbies:[...selHobbies], mood: selMood || "" };
+    }
+    save();
+    renderMonth();
+    closeRecord();
+  }
+
+  /* ============ 统计看板 ============ */
+  const statOverlay = document.getElementById("statOverlay");
+  const donut = document.getElementById("donut");
+  const donutCap = document.getElementById("donutCap");
+  const freqList = document.getElementById("freqList");
+  const moodSummary = document.getElementById("moodSummary");
+  const rankList = document.getElementById("rankList");
+
+  function computeMonthStats(){
+    const counts = {};
+    Object.keys(state.records).forEach(d=>{
+      const [y,m] = d.split("-").map(Number);
+      if(y===viewYear && (m-1)===viewMonth){
+        state.records[d].hobbies.forEach(h=>{ counts[h] = (counts[h]||0)+1; });
+      }
+    });
+    const items = Object.keys(counts).map(h=>({name:h, count:counts[h], color:colorOf(h)}));
+    items.sort((a,b)=> b.count-a.count);
+    return items;
+  }
+
+  function renderStats(){
+    const items = computeMonthStats();
+    const total = items.reduce((s,i)=> s+i.count, 0);
+    donutCap.textContent = "本月共 " + total + " 次记录";
+
+    if(total === 0){
+      donut.innerHTML = '<svg viewBox="0 0 380 260"><circle class="donut-empty" cx="190" cy="130" r="66" fill="none" stroke="#e9e4df" stroke-width="34"/></svg>';
+      freqList.innerHTML = '<div class="empty-hint">这个月还没记录呢，去点「记录今天」吧 ✨</div>';
+      if(moodSummary){ moodSummary.innerHTML = ""; }
+      rankList.innerHTML = '<div class="empty-hint">这个月还没记录呢，去点「记录今天」吧 ✨</div>';
+      return;
+    }
+    // 取前五（次数相同则一同进入），其余不进圆盘
+    const top = items.slice(0,5);
+    if(items.length > 5 && items[5].count === top[4].count){
+      for(let i=5;i<items.length;i++){ if(items[i].count === top[4].count) top.push(items[i]); else break; }
+    }
+    const topSum = top.reduce((s,i)=> s+i.count, 0);
+
+    // 环形图（仅前五；圆环本身，文字/占比用引线引到圆外，不塞进圆里）
+    donut.innerHTML = buildDonutSVG(top, topSum);
+    renderRank(items);
+
+    renderMoodSummary();
+    renderFreq();
+  }
+
+  // 次数排行（环形图的条形版本）：全部爱好按次数排序，横向进度条
+  function renderRank(items){
+    rankList.innerHTML = "";
+    if(items.length === 0){
+      rankList.innerHTML = '<div class="empty-hint">这个月还没记录呢，去点「记录今天」吧 ✨</div>';
+      return;
+    }
+    const max = items[0].count;
+    items.forEach((it,idx)=>{
+      const row = document.createElement("div");
+      row.className = "rank-item";
+      const pct = Math.max(8, it.count/max*100);
+      row.innerHTML =
+        '<div class="rank-no">'+(idx+1)+'</div>'+
+        '<div class="rank-body">'+
+          '<div class="rank-top"><span class="rank-name">'+escapeHtml(it.name)+'</span><span class="rank-count">'+it.count+' 次</span></div>'+
+          '<div class="track"><div class="fill" style="width:0%;background:linear-gradient(90deg,'+it.color+','+lighten(it.color)+')"></div></div>'+
+        '</div>';
+      rankList.appendChild(row);
+      requestAnimationFrame(()=>{ row.querySelector(".fill").style.width = pct+"%"; });
+    });
+  }
+
+  // 圆环 + 引线标注（前五爱好，名字与占比写在圆外）
+  function buildDonutSVG(top, topSum){
+    const cx=190, cy=130, rO=84, rI=48, gap=0.04;
+    let acc=0;
+    const segs = top.map(it=>{
+      const a0 = -Math.PI/2 + (acc/topSum)*2*Math.PI;
+      acc += it.count;
+      const a1 = -Math.PI/2 + (acc/topSum)*2*Math.PI;
+      return { it, a0, a1, mid:(a0+a1)/2 };
+    });
+    const P = (r,a)=> [ (cx + r*Math.sin(a)).toFixed(1), (cy - r*Math.cos(a)).toFixed(1) ];
+    // 左右两侧分槽位摆放标签，避免重叠
+    const left=[], right=[];
+    segs.forEach(s=> (Math.sin(s.mid) >= 0 ? right : left).push(s));
+    const place = (arr)=>{
+      arr.forEach(s=> s.ay = cy - rO*Math.cos(s.mid));
+      arr.sort((a,b)=> a.ay - b.ay);
+      const n=arr.length, y0=46, y1=214;
+      arr.forEach((s,i)=> s.ly = n===1 ? cy : y0 + (y1-y0)*i/(n-1));
+    };
+    place(left); place(right);
+
+    let paths="", lines="", labels="";
+    segs.forEach(s=>{
+      const a0=s.a0+gap/2, a1=s.a1-gap/2;
+      const [x0o,y0o]=P(rO,a0),[x1o,y1o]=P(rO,a1),[x1i,y1i]=P(rI,a1),[x0i,y0i]=P(rI,a0);
+      const large=(a1-a0)>Math.PI?1:0;
+      paths += '<path d="M'+x0o+' '+y0o+' A'+rO+' '+rO+' 0 '+large+' 1 '+x1o+' '+y1o+
+               ' L'+x1i+' '+y1i+' A'+rI+' '+rI+' 0 '+large+' 0 '+x0i+' '+y0i+' Z" fill="'+s.it.color+'"/>';
+      const onRight = Math.sin(s.mid) >= 0;
+      const [ax,ay]=P(rO,s.mid);
+      const dotX = onRight ? 360 : 20;
+      const txtX = onRight ? 350 : 30;
+      lines += '<line class="donut-line" x1="'+ax+'" y1="'+ay+'" x2="'+dotX+'" y2="'+s.ly.toFixed(1)+'"/>'+
+               '<circle cx="'+dotX+'" cy="'+s.ly.toFixed(1)+'" r="3" fill="'+s.it.color+'"/>'+
+               '<circle cx="'+ax+'" cy="'+ay+'" r="2.4" fill="'+s.it.color+'"/>';
+      const pct = Math.round(s.it.count/topSum*100);
+      labels += '<text x="'+txtX+'" y="'+(s.ly+4).toFixed(1)+'" text-anchor="'+(onRight?'end':'start')+'" class="donut-lbl-name">'+
+                escapeHtml(s.it.name)+' <tspan class="donut-lbl-pct">'+pct+'%</tspan></text>';
+    });
+    return '<svg viewBox="0 0 380 260">'+paths+lines+labels+'</svg>';
+  }
+
+  // 本月心情小结
+  function renderMoodSummary(){
+    if(!moodSummary) return;
+    const counts = {};
+    Object.keys(state.records).forEach(d=>{
+      const [y,m] = d.split("-").map(Number);
+      if(y===viewYear && (m-1)===viewMonth){
+        const mo = state.records[d].mood;
+        if(mo) counts[mo] = (counts[mo]||0)+1;
+      }
+    });
+    const names = Object.keys(counts);
+    if(names.length === 0){ moodSummary.innerHTML = '<div class="mood-sentence">这个月还没记录心情呢～</div>'; return; }
+    let html = "";
+    MOODS.forEach(m=>{
+      if(counts[m.n]){
+        html += '<div class="mood-chip"><span class="mc-emoji">'+m.e+'</span>'+m.n+
+                '<span class="mc-count">'+counts[m.n]+'</span></div>';
+      }
+    });
+    // 最常出现的心情
+    let topM="", topC=0;
+    names.forEach(n=>{ if(counts[n] > topC){ topC=counts[n]; topM=n; } });
+    const tm = MOODS.find(m=> m.n===topM);
+    html += '<div class="mood-sentence">这个月你最常是「'+tm.e+' '+topM+'」，出现了 '+topC+' 次。</div>';
+    moodSummary.innerHTML = html;
+  }
+
+  // 每个爱好的出场率 / 最近一次 / 间隔天数
+  function computeFreqStats(){
+    const today = new Date();
+    const elapsed = today.getDate(); // 本月已过天数
+    const map = {};
+    Object.keys(state.records).forEach(d=>{
+      const [y,m,day] = d.split("-").map(Number);
+      if(y===viewYear && (m-1)===viewMonth){
+        const dt = new Date(y,m-1,day);
+        state.records[d].hobbies.forEach(h=>{
+          if(!map[h]) map[h] = { count:0, days:new Set(), last:dt };
+          map[h].count++;
+          map[h].days.add(d);
+          if(dt > map[h].last) map[h].last = dt;
+        });
+      }
+    });
+    const items = Object.keys(map).map(h=>{
+      const o = map[h];
+      const recency = Math.round((today - o.last) / 86400000);
+      const dayNums = [...o.days].map(d=> Number(d.split("-")[2])).sort((a,b)=>a-b);
+      return { name:h, color:colorOf(h), count:o.count, distinctDays:o.days.size, dayNums:dayNums, last:o.last, recency:recency, rate:o.days.size/elapsed };
+    });
+    items.sort((a,b)=> b.count-a.count);
+    return items;
+  }
+
+  function renderFreq(){
+    const items = computeFreqStats();
+    lastFreqItems = items;
+    updateFreqSummary(items);
+    renderFreqList(items);
+  }
+
+  function renderFreqList(all){
+    const q = (document.getElementById("freqSearch").value || "").trim();
+    const items = q ? all.filter(it=> it.name.indexOf(q) >= 0) : all;
+    freqList.innerHTML = "";
+    if(all.length === 0){
+      freqList.innerHTML = '<div class="empty-hint">这个月还没记录呢，去点「记录今天」吧 ✨</div>';
+      return;
+    }
+    if(items.length === 0){
+      freqList.innerHTML = '<div class="empty-hint">没找到叫「' + escapeHtml(q) + '」的爱好哦 🔍</div>';
+      return;
+    }
+    items.forEach((it)=>{
+      const ratePct = Math.round(it.rate*100);
+      const lm = it.last.getMonth()+1, ld = it.last.getDate();
+      const recTxt = it.recency===0 ? "就是今天" : (it.recency + " 天前");
+      const card = document.createElement("div");
+      card.className = "freq-card";
+      card.innerHTML =
+        '<div class="freq-top"><span class="freq-dot" style="background:'+it.color+'"></span>'+
+          '<span class="freq-name">'+escapeHtml(it.name)+'</span>'+
+          '<span class="freq-count">'+it.count+' 次</span></div>'+
+        '<div class="freq-meta">最近一次：'+lm+'月'+ld+'日 · '+recTxt+' · 出场率 '+ratePct+'%</div>'+
+        '<div class="freq-bar"><div class="freq-fill" style="width:0%;background:linear-gradient(90deg,'+it.color+','+lighten(it.color)+')"></div></div>';
+      freqList.appendChild(card);
+      requestAnimationFrame(()=>{ card.querySelector(".freq-fill").style.width = Math.max(6, ratePct) + "%"; });
+    });
+  }
+
+  function updateFreqSummary(items){
+    const el = document.getElementById("freqSummary");
+    if(items.length === 0){ el.style.display = "none"; el.innerHTML = ""; return; }
+    const recDays = Object.keys(state.records).filter(d=>{
+      const [y,m] = d.split("-").map(Number); return y===viewYear && (m-1)===viewMonth;
+    }).length;
+    let neg = items[0];
+    items.forEach(it=>{ if(it.recency > neg.recency) neg = it; });
+    const parts = [];
+    parts.push("本月你记录了 " + recDays + " 天，宠幸过 " + items.length + " 种小爱好。");
+    if(items.length >= 2){
+      parts.push("最上头的是「" + items[0].name + "」（" + items[0].count + " 次），最久没见的是「" + neg.name + "」（已 " + neg.recency + " 天）。");
+    } else {
+      parts.push("这个月只宠幸了「" + items[0].name + "」这一位呢～");
+    }
+    el.style.display = "block";
+    el.innerHTML = parts.join("<br>");
+  }
+
+  function lighten(hex){
+    const c = hex.replace("#","");
+    const r=parseInt(c.substr(0,2),16), g=parseInt(c.substr(2,2),16), b=parseInt(c.substr(4,2),16);
+    const f=v=>Math.min(255, Math.round(v + (255-v)*0.35));
+    return "rgb("+f(r)+","+f(g)+","+f(b)+")";
+  }
+
+  /* ============ 导入 / 导出（WebView 兼容：不触发文件下载，避免闪退） ============ */
+  function backupString(){
+    return JSON.stringify(state, null, 2);
+  }
+  function openExport(){
+    document.getElementById("backupTitle").textContent = "数据备份";
+    document.getElementById("backupHint").textContent =
+      "复制下面全部内容，粘贴到备忘录 / 微信文件传输助手 / 云盘里保存即可备用。换手机或清空数据后，再粘贴回来点「导入」。";
+    const ta = document.getElementById("backupText");
+    ta.value = backupString();
+    ta.readOnly = true; ta.removeAttribute("placeholder");
+    document.getElementById("backupCopy").style.display = "";
+    document.getElementById("backupPick").style.display = "none";
+    document.getElementById("backupDo").style.display = "none";
+    document.getElementById("backupOverlay").classList.add("show");
+    setTimeout(()=> { ta.scrollTop = 0; }, 50);
+  }
+  function openImport(){
+    document.getElementById("backupTitle").textContent = "导入 / 恢复";
+    document.getElementById("backupHint").textContent =
+      "把之前备份的 JSON 文本粘贴到下面，或点「选择文件」选 .json 文件，再点「导入」。导入会覆盖当前数据。";
+    const ta = document.getElementById("backupText");
+    ta.value = ""; ta.readOnly = false;
+    ta.setAttribute("placeholder", "在此粘贴备份的 JSON 文本…");
+    document.getElementById("backupCopy").style.display = "none";
+    document.getElementById("backupPick").style.display = "";
+    document.getElementById("backupDo").style.display = "";
+    document.getElementById("backupOverlay").classList.add("show");
+    setTimeout(()=> ta.focus(), 50);
+  }
+  function copyBackup(){
+    const ta = document.getElementById("backupText");
+    const text = ta.value;
+    const done = ()=> toast("已复制，去粘贴保存 💾");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(()=> fallbackCopy(ta, done));
+    } else {
+      fallbackCopy(ta, done);
+    }
+  }
+  function fallbackCopy(ta, done){
+    try{
+      ta.readOnly = false; ta.focus(); ta.select();
+      const ok = document.execCommand("copy");
+      ta.readOnly = true;
+      if(ok) done(); else toast("复制失败，请长按手动全选复制");
+    }catch(e){ toast("复制失败，请长按手动全选复制"); }
+  }
+  function doImport(){
+    const ta = document.getElementById("backupText");
+    const raw = (ta.value || "").trim();
+    if(!raw){ toast("先粘贴或选择备份文件"); return; }
+    try{
+      const p = JSON.parse(raw);
+      if(typeof p !== "object" || !p) throw new Error("bad");
+      state.records = p.records || {};
+      state.customHobbies = p.customHobbies || {};
+      migrateRecords();
+      save(); renderMonth(); renderStats();
+      document.getElementById("backupOverlay").classList.remove("show");
+      toast("导入成功 🎉");
+    }catch(e){ toast("内容不是有效的备份 😢"); }
+  }
+  function importFromFile(file){
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const p = JSON.parse(reader.result);
+        if(typeof p !== "object" || !p) throw new Error("bad");
+        state.records = p.records || {};
+        state.customHobbies = p.customHobbies || {};
+        migrateRecords();
+        save(); renderMonth(); renderStats();
+        document.getElementById("backupOverlay").classList.remove("show");
+        toast("导入成功 🎉");
+      }catch(e){ toast("文件格式不对 😢"); }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ============ 工具 ============ */
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  let toastTimer;
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> t.classList.remove("show"), 1800);
+  }
+
+  /* ============ 事件绑定 ============ */
+  document.getElementById("prevBtn").addEventListener("click", ()=>{
+    viewMonth--; if(viewMonth<0){ viewMonth=11; viewYear--; } renderMonth();
+  });
+  document.getElementById("nextBtn").addEventListener("click", ()=>{
+    viewMonth++; if(viewMonth>11){ viewMonth=0; viewYear++; } renderMonth();
+  });
+  document.getElementById("fab").addEventListener("click", ()=> openRecord(todayStr(), false));
+
+  document.getElementById("recClose").addEventListener("click", closeRecord);
+  recordOverlay.addEventListener("click", (e)=>{ if(e.target===recordOverlay) closeRecord(); });
+  document.getElementById("editToggle").addEventListener("click", ()=>{
+    editMode = !editMode;
+    document.getElementById("editToggle").classList.toggle("active", editMode);
+    renderPool();
+  });
+  document.getElementById("pickDone").addEventListener("click", ()=>{
+    const m = document.getElementById("moodHead");
+    if(m) m.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+  document.getElementById("skipMood").addEventListener("click", ()=>{
+    selMood = null;
+    Array.from(moodRow.children).forEach(c=> c.firstChild && c.firstChild.classList && c.firstChild.classList.remove("selected"));
+    toast("已跳过心情 😌");
+    document.getElementById("doneBtn").scrollIntoView({behavior:"smooth", block:"center"});
+  });
+  document.getElementById("doneBtn").addEventListener("click", saveRecord);
+
+  document.getElementById("statBtn").addEventListener("click", ()=>{ renderStats(); switchTab("read"); statOverlay.classList.add("show"); });
+
+  /* ============ 暗夜模式切换 ============ */
+  const themeBtn = document.getElementById("themeBtn");
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  function refreshThemeUI(){
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    themeBtn.textContent = dark ? "☀️" : "🌙";
+    if(metaTheme) metaTheme.setAttribute("content", dark ? "#16151B" : "#F9F9FA");
+  }
+  themeBtn.addEventListener("click", ()=>{
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    const next = dark ? "light" : "dark";
+    if(next === "dark") document.documentElement.setAttribute("data-theme","dark");
+    else document.documentElement.removeAttribute("data-theme");
+    try{ localStorage.setItem("vibe_theme", next); }catch(e){}
+    refreshThemeUI();
+  });
+  refreshThemeUI();
+  function switchTab(which){
+    const read = which === "read";
+    const freq = which === "freq";
+    document.getElementById("panelRead").style.display = read ? "block" : "none";
+    document.getElementById("panelFreq").style.display = freq ? "block" : "none";
+    document.getElementById("tabRead").classList.toggle("active", read);
+    document.getElementById("tabFreq").classList.toggle("active", freq);
+  }
+  document.getElementById("tabRead").addEventListener("click", ()=> switchTab("read"));
+  document.getElementById("tabFreq").addEventListener("click", ()=> switchTab("freq"));
+  document.getElementById("freqSearch").addEventListener("input", ()=> renderFreqList(lastFreqItems));
+  document.getElementById("statClose").addEventListener("click", ()=> statOverlay.classList.remove("show"));
+  statOverlay.addEventListener("click", (e)=>{ if(e.target===statOverlay) statOverlay.classList.remove("show"); });
+  document.getElementById("exportBtn").addEventListener("click", openExport);
+  document.getElementById("importBtn").addEventListener("click", openImport);
+  document.getElementById("importFile").addEventListener("change", (e)=>{
+    if(e.target.files && e.target.files[0]) importFromFile(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.getElementById("backupClose").addEventListener("click", ()=> document.getElementById("backupOverlay").classList.remove("show"));
+  document.getElementById("backupOverlay").addEventListener("click", (e)=>{ if(e.target===document.getElementById("backupOverlay")) document.getElementById("backupOverlay").classList.remove("show"); });
+  document.getElementById("backupCopy").addEventListener("click", copyBackup);
+  document.getElementById("backupPick").addEventListener("click", ()=> document.getElementById("importFile").click());
+  document.getElementById("backupDo").addEventListener("click", doImport);
+
+  /* ============ 主界面筛选 ============ */
+  const filterOverlay = document.getElementById("filterOverlay");
+  const filterList = document.getElementById("filterList");
+
+  function renderFilterList(){
+    const names = poolNames();
+    filterList.innerHTML = "";
+    if(names.length === 0){
+      filterList.innerHTML = '<div class="empty-hint">还没有任何活动，先去记录今天吧 ✨</div>';
+      return;
+    }
+    names.forEach(name=>{
+      const on = tmpFilter.has(name);
+      const item = document.createElement("div");
+      item.className = "filter-item" + (on ? " on" : "");
+      item.innerHTML =
+        '<span class="fi-dot" style="background:'+colorOf(name)+'"></span>'+
+        '<span class="fi-name">'+escapeHtml(name)+'</span>'+
+        '<span class="fi-check">'+(on ? "✓" : "")+'</span>';
+      item.addEventListener("click", ()=>{
+        if(tmpFilter.has(name)) tmpFilter.delete(name); else tmpFilter.add(name);
+        renderFilterList();
+        applyTmpFilter();
+      });
+      filterList.appendChild(item);
+    });
+  }
+  function applyTmpFilter(){
+    filterSet = new Set(tmpFilter);
+    filterOn = tmpFilter.size > 0;
+    renderMonth(); updateFilterChip();
+  }
+  function updateFilterChip(){
+    const chip = document.getElementById("filterChip");
+    const btn = document.getElementById("filterBtn");
+    if(filterOn && filterSet.size>0){
+      document.getElementById("fcNames").textContent = [...filterSet].join(" · ");
+      chip.style.display = "flex";
+      btn.classList.add("active");
+    }else{
+      chip.style.display = "none";
+      btn.classList.remove("active");
+    }
+  }
+  document.getElementById("filterBtn").addEventListener("click", ()=>{
+    if(poolNames().length === 0){ toast("还没有活动，先记录今天吧"); return; }
+    tmpFilter = new Set(filterOn ? filterSet : []);
+    renderFilterList();
+    filterOverlay.classList.add("show");
+  });
+  document.getElementById("filterClose").addEventListener("click", ()=> filterOverlay.classList.remove("show"));
+  filterOverlay.addEventListener("click", (e)=>{ if(e.target===filterOverlay) filterOverlay.classList.remove("show"); });
+  document.getElementById("filterAll").addEventListener("click", ()=>{ poolNames().forEach(n=> tmpFilter.add(n)); renderFilterList(); applyTmpFilter(); });
+  document.getElementById("filterNone").addEventListener("click", ()=>{ tmpFilter.clear(); renderFilterList(); applyTmpFilter(); });
+  document.getElementById("filterDone").addEventListener("click", ()=>{
+    filterOverlay.classList.remove("show");
+  });
+  document.getElementById("filterClear").addEventListener("click", ()=>{
+    filterOn = false; filterSet.clear(); renderMonth(); updateFilterChip();
+  });
+
+  /* ============ 启动 ============ */
+  load();
+  const t0 = new Date();
+  viewYear = t0.getFullYear(); viewMonth = t0.getMonth();
+  renderMonth();
+
+  // 注册干净的 Service Worker：让小米浏览器把页面判定为合法 PWA，「添加到桌面」不再置灰；同时恢复离线打开
+  // 方案三：不再走 PWA（manifest+SW 在小米浏览器/MIUI 上安装判定反复失败）。
+  // 移除 manifest 后当普通网页加书签，必定可加；同时注销手机里可能残留的旧 SW，确保刷到新页面。
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((r) => r.unregister().catch(() => {}));
+    }).catch(() => {});
+  }
+
+  /* ============ 装到主屏 ============ */
+})();
+</script>
+</body>
+</html>
