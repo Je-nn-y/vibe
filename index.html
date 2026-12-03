@@ -443,6 +443,23 @@
   }
   .edit-toggle.active{ background:var(--theme-grad); color:#fff; border-color:rgba(255,255,255,0.5); text-shadow:0 1px 2px rgba(180,55,85,0.35); }
   .edit-toggle:active{ transform:scale(0.92); }
+  .bh-actions{ display:flex; align-items:center; gap:8px; flex:none; }
+  .pool-search{ display:flex; align-items:center; gap:8px; margin:0 6px 12px; }
+  .pool-search-input{
+    flex:1; height:44px; border-radius:999px;
+    border:1px solid var(--bubble-border);
+    background:var(--bubble-bg-strong);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    padding:0 18px; font-family:inherit; font-size:15px; font-weight:600; color:var(--text);
+    outline:none;
+  }
+  .pool-search-input::placeholder{ color:var(--text-soft); }
+  .pool-search-clear{
+    flex:none; width:34px; height:34px; border-radius:50%;
+    border:1px solid var(--bubble-border); background:var(--bubble-bg);
+    color:var(--theme-deep); font-size:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
   .bubble.del-mode{ position:relative; }
   .bubble .del-x{
     position:absolute; top:-7px; right:-7px; width:21px; height:21px; border-radius:50%;
@@ -596,28 +613,7 @@
   }
   .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
-<script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
-<script>
-(function(){
-  try{
-    var beacon=new BeaconAction({
-      appkey:'0WEB06U85YBSLJNL',
-      versionCode:'1.0.0',
-      channelID:'share',
-      delay:1000,
-      sessionDuration:30*60*1000,
-      isOversea:false,
-      needReportRqdEvent:false
-    });
-    beacon.onDirectUserAction('preview_page_view',{
-      'url':location.href,
-      'referrer':document.referrer,
-      'title':document.title,
-      'sandbox_id':'698f009bf8394a0ea233b4bda92b0bea'
-    });
-  }catch(e){}
-})();
-</script></head>
+</head>
 <body>
 <div class="app" id="app">
   <div class="app-title">
@@ -679,7 +675,11 @@
     <div class="sheet-sub">选几个今天随心的爱好，再挑个心情～</div>
 
     <div class="block-card">
-      <div class="block-head"><span class="bh-title">今天玩了什么？</span><button class="edit-toggle" id="editToggle" type="button">整理</button></div>
+      <div class="block-head"><span class="bh-title">今天玩了什么？</span><div class="bh-actions"><button class="edit-toggle" id="searchToggle" type="button" aria-label="搜索">🔍</button><button class="edit-toggle" id="editToggle" type="button">整理</button></div></div>
+      <div class="pool-search" id="poolSearchWrap" style="display:none">
+        <input class="pool-search-input" id="poolSearch" placeholder="搜索爱好…" />
+        <button class="pool-search-clear" id="poolSearchClear" type="button" aria-label="清除">✕</button>
+      </div>
       <div class="pool" id="pool"></div>
       <button class="pick-done" id="pickDone" type="button">选好了 ✓</button>
     </div>
@@ -783,6 +783,8 @@
   // 和谐 7 色泡泡色盘（低饱和奶油莫兰迪，渐变起来更协调）
   const PALETTE7 = ["#F2A9A0","#F4BE8C","#EBD98C","#A8D5B5","#9FC8DE","#B6A8D8","#E3A6C4"];
 
+  let poolQuery = ""; // 记录弹窗里的爱好搜索关键字
+
   // 预设兴趣从 7 色盘循环取色（最多 7 种颜色，整体更统一）
   const PRESET_COLORS = {
     "刷抖音":"#9FC8DE","蛋仔派对":"#B6A8D8","打瓦":"#A8D5B5","看短剧":"#F4BE8C","刷小红书":"#E3A6C4",
@@ -860,13 +862,14 @@
   }
   // 筛选是否真正生效：选中一部分（既非空、也非全选）才算
   function filterActive(){ return filterOn; }
-  // 智能排序：统计该爱好在所有记录中被选中的次数（常用的自然靠前）
-  function hobbyScore(name){
-    let s = 0;
-    Object.values(state.records).forEach(r=>{
-      if(r.hobbies && r.hobbies.indexOf(name) !== -1) s++;
+  // 最近使用日期：每个爱好最后一次出现的日期（用于“最近做的排前面”）
+  function lastUsedMap(){
+    const m = {};
+    Object.keys(state.records).forEach(d=>{
+      const r = state.records[d];
+      (r.hobbies||[]).forEach(h=>{ if(!m[h] || d > m[h]) m[h] = d; });
     });
-    return s;
+    return m;
   }
   function pad(n){ return n<10 ? "0"+n : ""+n; }
   function dateStr(y,m,d){ return y+"-"+pad(m+1)+"-"+pad(d); }
@@ -1059,9 +1062,20 @@
   function renderPool(){
     poolEl.innerHTML = "";
     const names = poolNames().slice();
-    // 按使用次数降序（Stable：并列时保持预设在前、自定义在后的原顺序）
-    names.sort((a,b)=> hobbyScore(b) - hobbyScore(a));
-    names.forEach(n=> poolEl.appendChild(buildBubble(n)));
+    // 按“最近使用”倒序：做过的、最近做的排最前；从没做过的按预设原序垫底
+    const last = lastUsedMap();
+    const baseIdx = {};
+    poolNames().forEach((n,i)=> baseIdx[n] = i);
+    names.sort((a,b)=>{
+      const la = last[a] || "", lb = last[b] || "";
+      if(la && !lb) return -1;
+      if(!la && lb) return 1;
+      if(la && lb && la !== lb) return lb < la ? -1 : 1;
+      return (baseIdx[a]||0) - (baseIdx[b]||0);
+    });
+    const q = (poolQuery||"").trim().toLowerCase();
+    const shown = q ? names.filter(n=> n.toLowerCase().indexOf(q) !== -1) : names;
+    shown.forEach(n=> poolEl.appendChild(buildBubble(n)));
     if(editMode){
       const addB = document.createElement("div");
       addB.className = "bubble add-bubble";
@@ -1070,7 +1084,7 @@
       poolEl.appendChild(wrapFloat(addB));
     }
 
-    if(editMode && state.hidden.length){
+    if(editMode && state.hidden.length && !q){
       const restore = document.createElement("div");
       restore.className = "restore-row";
       const hint = document.createElement("div");
@@ -1126,6 +1140,11 @@
     editMode = false;
     const et = document.getElementById("editToggle");
     if(et) et.classList.remove("active");
+
+    // 每次打开都重置搜索状态，避免上次残留
+    poolQuery = "";
+    poolSearchInput.value = "";
+    poolSearchWrap.style.display = "none";
 
     const [y,m,d] = dStr.split("-").map(Number);
     const wk = ["周日","周一","周二","周三","周四","周五","周六"][new Date(y,m-1,d).getDay()];
@@ -1489,6 +1508,30 @@
     editMode = !editMode;
     document.getElementById("editToggle").classList.toggle("active", editMode);
     renderPool();
+  });
+  const poolSearchWrap = document.getElementById("poolSearchWrap");
+  const poolSearchInput = document.getElementById("poolSearch");
+  document.getElementById("searchToggle").addEventListener("click", ()=>{
+    const open = poolSearchWrap.style.display !== "none";
+    if(open){
+      poolSearchWrap.style.display = "none";
+      poolQuery = "";
+      poolSearchInput.value = "";
+      renderPool();
+    } else {
+      poolSearchWrap.style.display = "flex";
+      poolSearchInput.focus();
+    }
+  });
+  poolSearchInput.addEventListener("input", ()=>{
+    poolQuery = poolSearchInput.value;
+    renderPool();
+  });
+  document.getElementById("poolSearchClear").addEventListener("click", ()=>{
+    poolQuery = "";
+    poolSearchInput.value = "";
+    renderPool();
+    poolSearchInput.focus();
   });
   document.getElementById("pickDone").addEventListener("click", ()=>{
     const m = document.getElementById("moodHead");
