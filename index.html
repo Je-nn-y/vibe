@@ -277,6 +277,8 @@
     transition:transform .4s cubic-bezier(.22,1,.36,1);
   }
   .overlay.show .sheet{ transform:translateY(0) scale(1); }
+  /* 记录弹窗：全宽底部大面板 */
+  #recordSheet{ max-width:none; border-radius:34px 34px 0 0; max-height:94vh; padding:24px 20px 34px; }
 
   .sheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
   .sheet-date{ font-size:22px; font-weight:800; color:var(--text); }
@@ -335,6 +337,17 @@
     justify-content:center; align-items:center;
     padding:10px 4px 4px;
   }
+  .pool-group{ width:100%; }
+  .pool-group-title{
+    display:flex; align-items:center; gap:8px;
+    font-size:12px; font-weight:800; color:var(--text-soft);
+    letter-spacing:1px; margin:8px 4px 2px;
+  }
+  .pool-group-title::before, .pool-group-title::after{
+    content:""; height:1px; background:var(--bubble-border); flex:1;
+  }
+  .pool-group-title::before{ flex:0 0 12px; }
+  .pool-group .pool{ padding:4px 0 2px; }
   .bubble-wrap{
     margin-top:var(--mt,0px);
     animation:float var(--dur,3.4s) ease-in-out infinite;
@@ -780,6 +793,15 @@
   /* ============ 数据：预设兴趣 & 色盘 ============ */
   const PRESETS = ["刷抖音","蛋仔派对","打瓦","看短剧","刷小红书","玩AI","购物","看小说","做公众号","打扫","写文发文","算八字","唱歌","P图","体育锻炼","看书","画画","做指甲","写诗词","做PPT","玩小游戏","做饭"];
 
+  // 爱好类别：用于「今天玩了什么」分组展示（自定义未归类的放“其他”）
+  const HOBBY_GROUPS = [
+    { label:"🎬 刷看", items:["刷抖音","刷小红书","看短剧","看小说"] },
+    { label:"🎮 玩游戏", items:["蛋仔派对","打瓦","玩小游戏"] },
+    { label:"✍️ 创作", items:["写文发文","做公众号","写诗词","做PPT","P图","画画","唱歌"] },
+    { label:"🧠 学习思考", items:["玩AI","算八字","看书"] },
+    { label:"🏠 生活日常", items:["购物","打扫","做饭","做指甲","体育锻炼"] }
+  ];
+
   // 和谐 7 色泡泡色盘（低饱和奶油莫兰迪，渐变起来更协调）
   const PALETTE7 = ["#F2A9A0","#F4BE8C","#EBD98C","#A8D5B5","#9FC8DE","#B6A8D8","#E3A6C4"];
 
@@ -1075,7 +1097,43 @@
     });
     const q = (poolQuery||"").trim().toLowerCase();
     const shown = q ? names.filter(n=> n.toLowerCase().indexOf(q) !== -1) : names;
-    shown.forEach(n=> poolEl.appendChild(buildBubble(n)));
+
+    if(q){
+      // 搜索时不分组，直接铺开
+      shown.forEach(n=> poolEl.appendChild(buildBubble(n)));
+    }else{
+      // 按类别分组，组内沿用最近使用排序
+      const grouped = new Set();
+      HOBBY_GROUPS.forEach(g=>{
+        const list = shown.filter(n=> g.items.indexOf(n) !== -1);
+        list.forEach(n=> grouped.add(n));
+        if(!list.length) return;
+        const box = document.createElement("div");
+        box.className = "pool-group";
+        const title = document.createElement("div");
+        title.className = "pool-group-title";
+        title.textContent = g.label;
+        box.appendChild(title);
+        const inner = document.createElement("div");
+        inner.className = "pool";
+        list.forEach(n=> inner.appendChild(buildBubble(n)));
+        box.appendChild(inner);
+        poolEl.appendChild(box);
+      });
+      const others = shown.filter(n=> !grouped.has(n));
+      if(others.length){
+        const box = document.createElement("div");
+        box.className = "pool-group";
+        const title = document.createElement("div");
+        title.className = "pool-group-title"; title.textContent = "✨ 其他";
+        box.appendChild(title);
+        const inner = document.createElement("div");
+        inner.className = "pool";
+        others.forEach(n=> inner.appendChild(buildBubble(n)));
+        box.appendChild(inner);
+        poolEl.appendChild(box);
+      }
+    }
     if(editMode){
       const addB = document.createElement("div");
       addB.className = "bubble add-bubble";
