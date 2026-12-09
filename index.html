@@ -280,7 +280,7 @@
   /* 记录弹窗：全宽底部大面板 */
   #recordSheet{ max-width:none; border-radius:34px 34px 0 0; max-height:94vh; padding:24px 20px 34px; }
 
-  .sheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .sheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
   .sheet-date{ font-size:22px; font-weight:800; color:var(--text); }
   .sheet-sub{ font-size:13px; color:var(--text-soft); margin-bottom:18px; }
   .close-x{
@@ -457,6 +457,15 @@
   .edit-toggle.active{ background:var(--theme-grad); color:#fff; border-color:rgba(255,255,255,0.5); text-shadow:0 1px 2px rgba(180,55,85,0.35); }
   .edit-toggle:active{ transform:scale(0.92); }
   .bh-actions{ display:flex; align-items:center; gap:8px; flex:none; }
+  .head-actions{ display:flex; align-items:center; gap:8px; flex:none; }
+  .icon-btn{
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid var(--bubble-border);
+    background:var(--bubble-bg);
+    font-size:18px; color:var(--text); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn:active{ transform:scale(0.88); }
   .pool-search{ display:flex; align-items:center; gap:8px; margin:0 6px 12px; }
   .pool-search-input{
     flex:1; height:44px; border-radius:999px;
@@ -680,29 +689,28 @@
 <div class="overlay" id="recordOverlay">
   <div class="sheet" id="recordSheet">
     <div class="sheet-head">
-      <div>
-        <div class="sheet-date" id="recDate">今天</div>
+      <div class="sheet-date" id="recDate">今天</div>
+      <div class="head-actions">
+        <button class="icon-btn" id="backToHobbies" type="button" aria-label="返回" style="display:none">←</button>
+        <button class="edit-toggle" id="searchToggle" type="button" aria-label="搜索">🔍</button>
+        <button class="edit-toggle" id="editToggle" type="button">整理</button>
+        <button class="close-x" id="recClose">×</button>
       </div>
-      <button class="close-x" id="recClose">×</button>
     </div>
-    <div class="sheet-sub">选几个今天随心的爱好，再挑个心情～</div>
+    <div class="pool-search" id="poolSearchWrap" style="display:none">
+      <input class="pool-search-input" id="poolSearch" placeholder="搜索爱好…" />
+      <button class="pool-search-clear" id="poolSearchClear" type="button" aria-label="清除">✕</button>
+    </div>
 
-    <div class="block-card">
-      <div class="block-head"><span class="bh-title">今天玩了什么？</span><div class="bh-actions"><button class="edit-toggle" id="searchToggle" type="button" aria-label="搜索">🔍</button><button class="edit-toggle" id="editToggle" type="button">整理</button></div></div>
-      <div class="pool-search" id="poolSearchWrap" style="display:none">
-        <input class="pool-search-input" id="poolSearch" placeholder="搜索爱好…" />
-        <button class="pool-search-clear" id="poolSearchClear" type="button" aria-label="清除">✕</button>
-      </div>
+    <div id="stepHobbies">
       <div class="pool" id="pool"></div>
       <button class="pick-done" id="pickDone" type="button">选好了 ✓</button>
     </div>
 
-    <div class="block-card">
-      <div class="block-head" id="moodHead"><span class="bh-title">那么心情如何？</span><button class="skip-link" id="skipMood" type="button">跳过</button></div>
+    <div id="stepMood" style="display:none">
       <div class="mood-row" id="moodRow"></div>
+      <button class="done-btn" id="doneBtn">完 成</button>
     </div>
-
-    <button class="done-btn" id="doneBtn">完 成</button>
   </div>
 </div>
 
@@ -1172,21 +1180,17 @@
   function renderMood(){
     moodRow.innerHTML = "";
     MOODS.forEach(m=>{
-      const wrap = document.createElement("div");
       const btn = document.createElement("div");
       btn.className = "mood";
+      btn.title = m.e + " " + m.n;
       if(selMood === m.n) btn.classList.add("selected");
       btn.textContent = m.e;
       btn.addEventListener("click", ()=>{
-        selMood = m.n;
-        Array.from(moodRow.children).forEach(c=> c.firstChild && c.firstChild.classList && c.firstChild.classList.remove("selected"));
-        btn.classList.add("selected");
+        selMood = (selMood === m.n) ? null : m.n;
+        Array.from(moodRow.children).forEach(c=> c.classList.remove("selected"));
+        if(selMood) btn.classList.add("selected");
       });
-      const lab = document.createElement("div");
-      lab.className = "mood-label"; lab.textContent = m.n;
-      wrap.style.textAlign = "center";
-      wrap.appendChild(btn); wrap.appendChild(lab);
-      moodRow.appendChild(wrap);
+      moodRow.appendChild(btn);
     });
   }
 
@@ -1203,6 +1207,13 @@
     poolQuery = "";
     poolSearchInput.value = "";
     poolSearchWrap.style.display = "none";
+
+    // 默认停在第一步（选活动），心情页隐藏
+    document.getElementById("stepHobbies").style.display = "";
+    document.getElementById("stepMood").style.display = "none";
+    document.getElementById("backToHobbies").style.display = "none";
+    document.getElementById("searchToggle").style.display = "";
+    document.getElementById("editToggle").style.display = "";
 
     const [y,m,d] = dStr.split("-").map(Number);
     const wk = ["周日","周一","周二","周三","周四","周五","周六"][new Date(y,m-1,d).getDay()];
@@ -1591,15 +1602,22 @@
     renderPool();
     poolSearchInput.focus();
   });
+  // 选好了 → 同一页面切换到心情；返回 → 切回活动
   document.getElementById("pickDone").addEventListener("click", ()=>{
-    const m = document.getElementById("moodHead");
-    if(m) m.scrollIntoView({behavior:"smooth", block:"center"});
+    document.getElementById("stepHobbies").style.display = "none";
+    document.getElementById("stepMood").style.display = "";
+    document.getElementById("backToHobbies").style.display = "flex";
+    document.getElementById("searchToggle").style.display = "none";
+    document.getElementById("editToggle").style.display = "none";
+    recordSheet.scrollTop = 0;
   });
-  document.getElementById("skipMood").addEventListener("click", ()=>{
-    selMood = null;
-    Array.from(moodRow.children).forEach(c=> c.firstChild && c.firstChild.classList && c.firstChild.classList.remove("selected"));
-    toast("已跳过心情 😌");
-    document.getElementById("doneBtn").scrollIntoView({behavior:"smooth", block:"center"});
+  document.getElementById("backToHobbies").addEventListener("click", ()=>{
+    document.getElementById("stepMood").style.display = "none";
+    document.getElementById("stepHobbies").style.display = "";
+    document.getElementById("backToHobbies").style.display = "none";
+    document.getElementById("searchToggle").style.display = "";
+    document.getElementById("editToggle").style.display = "";
+    recordSheet.scrollTop = 0;
   });
   document.getElementById("doneBtn").addEventListener("click", saveRecord);
 
