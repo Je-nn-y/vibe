@@ -338,15 +338,18 @@
     padding:10px 4px 4px;
   }
   .pool-group{ width:100%; }
+  /* 分类分隔：一条简洁线性图案（横线 + 中间小菱形），无文字无 emoji */
   .pool-group-title{
-    display:flex; align-items:center; gap:8px;
-    font-size:12px; font-weight:800; color:var(--text-soft);
-    letter-spacing:1px; margin:8px 4px 2px;
+    position:relative; height:1px; margin:16px 8px 10px;
+    background:var(--bubble-border);
   }
-  .pool-group-title::before, .pool-group-title::after{
-    content:""; height:1px; background:var(--bubble-border); flex:1;
+  .pool-group-title::after{
+    content:""; position:absolute; left:50%; top:50%;
+    width:7px; height:7px; background:var(--bg);
+    border:1.5px solid var(--theme);
+    transform:translate(-50%,-50%) rotate(45deg);
   }
-  .pool-group-title::before{ flex:0 0 12px; }
+  .pool > .pool-group:first-child > .pool-group-title{ display:none; }
   .pool-group .pool{ padding:4px 0 2px; }
   .bubble-wrap{
     margin-top:var(--mt,0px);
@@ -449,13 +452,18 @@
 
   /* 整理爱好：删除 / 恢复 */
   .edit-toggle{
+    width:38px; height:38px; padding:0;
     border:1px solid var(--theme-soft); background:var(--bubble-bg);
     color:var(--theme-deep); font-size:13px; font-weight:700;
-    padding:5px 14px; border-radius:999px; font-family:inherit; cursor:pointer;
+    border-radius:50%; font-family:inherit; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex:none;
     transition:transform .2s cubic-bezier(.34,1.56,.64,1), background .2s ease, color .2s ease;
   }
   .edit-toggle.active{ background:var(--theme-grad); color:#fff; border-color:rgba(255,255,255,0.5); text-shadow:0 1px 2px rgba(180,55,85,0.35); }
+  .edit-toggle.active svg{ stroke:#fff; }
   .edit-toggle:active{ transform:scale(0.92); }
+  .line-icon{ width:18px; height:18px; display:block; fill:none; stroke:var(--theme-deep); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .icon-btn .line-icon{ width:20px; height:20px; stroke:var(--text); }
   .bh-actions{ display:flex; align-items:center; gap:8px; flex:none; }
   .head-actions{ display:flex; align-items:center; gap:8px; flex:none; }
   .icon-btn{
@@ -691,10 +699,16 @@
     <div class="sheet-head">
       <div class="sheet-date" id="recDate">今天</div>
       <div class="head-actions">
-        <button class="icon-btn" id="backToHobbies" type="button" aria-label="返回" style="display:none">←</button>
-        <button class="edit-toggle" id="searchToggle" type="button" aria-label="搜索">🔍</button>
-        <button class="edit-toggle" id="editToggle" type="button">整理</button>
-        <button class="close-x" id="recClose">×</button>
+        <button class="icon-btn" id="backToHobbies" type="button" aria-label="返回" style="display:none">
+          <svg class="line-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="edit-toggle" id="searchToggle" type="button" aria-label="搜索">
+          <svg class="line-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+        </button>
+        <button class="edit-toggle" id="editToggle" type="button" aria-label="整理">
+          <svg class="line-icon" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h12"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        </button>
+        <button class="close-x" id="recClose" aria-label="关闭">×</button>
       </div>
     </div>
     <div class="pool-search" id="poolSearchWrap" style="display:none">
@@ -1120,7 +1134,6 @@
         box.className = "pool-group";
         const title = document.createElement("div");
         title.className = "pool-group-title";
-        title.textContent = g.label;
         box.appendChild(title);
         const inner = document.createElement("div");
         inner.className = "pool";
@@ -1133,7 +1146,7 @@
         const box = document.createElement("div");
         box.className = "pool-group";
         const title = document.createElement("div");
-        title.className = "pool-group-title"; title.textContent = "✨ 其他";
+        title.className = "pool-group-title";
         box.appendChild(title);
         const inner = document.createElement("div");
         inner.className = "pool";
