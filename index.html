@@ -807,15 +807,17 @@
   "use strict";
 
   /* ============ 数据：预设兴趣 & 色盘 ============ */
-  const PRESETS = ["写文发文","做公众号","写诗词","做PPT","P图","画画","唱歌","拍抖音","蛋仔派对","打瓦","玩小游戏","水世界","刷抖音","刷小红书","看短剧","看小说","玩AI","算八字","看书","购物","打扫","做饭","做指甲","体育锻炼","学中医"];
+  const PRESETS = ["做PPT","P图","拍抖音","玩AI","蛋仔派对","打瓦","玩小游戏","水世界","刷抖音","刷小红书","看短剧","看小说","购物","打扫","做饭","做指甲","唱歌","体育锻炼","学中医","算八字","看书","写文发文","做公众号","写诗词","画画"];
 
   // 爱好类别：用于记录弹窗分组展示（自定义未归类的放“其他”）
+  // 顺序：无记录时按此默认序；有记录后渲染时按各组累计使用次数降序
   const HOBBY_GROUPS = [
-    { label:"输出类", items:["写文发文","做公众号","写诗词","做PPT","P图","画画","唱歌","拍抖音"] },
+    { label:"输出类", items:["做PPT","P图","拍抖音","玩AI"] },
     { label:"游戏类", items:["蛋仔派对","打瓦","玩小游戏","水世界"] },
-    { label:"娱乐类", items:["刷抖音","刷小红书","看短剧","看小说","玩AI","算八字","看书"] },
-    { label:"日常类", items:["购物","打扫","做饭","做指甲"] },
-    { label:"健康类", items:["体育锻炼","学中医"] }
+    { label:"娱乐类", items:["刷抖音","刷小红书","看短剧","看小说"] },
+    { label:"日常类", items:["购物","打扫","做饭","做指甲","唱歌"] },
+    { label:"健康类", items:["体育锻炼","学中医","算八字","看书"] },
+    { label:"文艺类", items:["写文发文","做公众号","写诗词","画画"] }
   ];
 
   // 和谐 7 色泡泡色盘（低饱和奶油莫兰迪，渐变起来更协调）
@@ -1098,6 +1100,21 @@
     input.addEventListener("blur", ()=> finish(true));
   }
 
+  // 各大类累计使用次数：按 state.records 里各爱好出现次数求和
+  function groupTotals(){
+    const totals = {};
+    HOBBY_GROUPS.forEach(g=>{
+      let n = 0;
+      g.items.forEach(name=>{
+        Object.values(state.records).forEach(r=>{
+          if(r.hobbies && r.hobbies.indexOf(name) !== -1) n++;
+        });
+      });
+      totals[g.label] = n;
+    });
+    return totals;
+  }
+
   function renderPool(){
     poolEl.innerHTML = "";
     const names = poolNames().slice();
@@ -1119,9 +1136,11 @@
       // 搜索时不分组，直接铺开
       shown.forEach(n=> poolEl.appendChild(buildBubble(n)));
     }else{
-      // 按类别分组，组内沿用最近使用排序
+      // 按大类分组：大类按累计使用次数降序（并列保持默认序），组内沿用最近使用排序
       const grouped = new Set();
-      HOBBY_GROUPS.forEach(g=>{
+      const totals = groupTotals();
+      const orderedGroups = HOBBY_GROUPS.slice().sort((a,b)=> (totals[b.label]||0) - (totals[a.label]||0));
+      orderedGroups.forEach(g=>{
         const list = shown.filter(n=> g.items.indexOf(n) !== -1);
         list.forEach(n=> grouped.add(n));
         if(!list.length) return;
