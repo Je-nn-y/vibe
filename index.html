@@ -338,16 +338,10 @@
     padding:10px 4px 4px;
   }
   .pool-group{ width:100%; }
-  /* 分类分隔：一条简洁线性图案（横线 + 中间小菱形），无文字无 emoji */
+  /* 分类分隔：简洁虚线，无文字无 emoji */
   .pool-group-title{
-    position:relative; height:1px; margin:16px 8px 10px;
-    background:var(--bubble-border);
-  }
-  .pool-group-title::after{
-    content:""; position:absolute; left:50%; top:50%;
-    width:7px; height:7px; background:var(--bg);
-    border:1.5px solid var(--theme);
-    transform:translate(-50%,-50%) rotate(45deg);
+    height:1px; margin:16px 8px 10px;
+    border-top:1px dashed var(--bubble-border);
   }
   .pool > .pool-group:first-child > .pool-group-title{ display:none; }
   .pool-group .pool{ padding:4px 0 2px; }
@@ -817,11 +811,10 @@
 
   // 爱好类别：用于「今天玩了什么」分组展示（自定义未归类的放“其他”）
   const HOBBY_GROUPS = [
-    { label:"🎬 刷看", items:["刷抖音","刷小红书","看短剧","看小说"] },
-    { label:"🎮 玩游戏", items:["蛋仔派对","打瓦","玩小游戏"] },
-    { label:"✍️ 创作", items:["写文发文","做公众号","写诗词","做PPT","P图","画画","唱歌"] },
-    { label:"🧠 学习思考", items:["玩AI","算八字","看书"] },
-    { label:"🏠 生活日常", items:["购物","打扫","做饭","做指甲","体育锻炼"] }
+    { label:"输出类", items:["写文发文","做公众号","写诗词","做PPT","P图","画画","唱歌"] },
+    { label:"游戏类", items:["蛋仔派对","打瓦","玩小游戏"] },
+    { label:"娱乐类", items:["刷抖音","刷小红书","看短剧","看小说","玩AI","算八字","看书"] },
+    { label:"日常类", items:["购物","打扫","做饭","做指甲","体育锻炼"] }
   ];
 
   // 和谐 7 色泡泡色盘（低饱和奶油莫兰迪，渐变起来更协调）
